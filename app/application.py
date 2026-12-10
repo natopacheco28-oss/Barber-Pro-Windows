@@ -157,6 +157,14 @@ def run() -> int:
         log.exception("Fallo al inicializar la base de datos")
         return 1
 
+    # Configurar clave maestra por defecto (1208) si es primer arranque
+    if ctx.security and not ctx.security.master_configured():
+        try:
+            ctx.security.configure_master("1208", "1208")
+            log.info("Clave maestra por defecto configurada: 1208")
+        except Exception as exc:
+            log.warning("No se pudo configurar clave maestra por defecto: %s", exc)
+
     icon = icon_asset_path()
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
@@ -181,6 +189,9 @@ def run() -> int:
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(qml_dir()))
 
+    # Determinar firstRun ANTES de cargar QML (master ya configurado arriba)
+    first_run = not ctx.security.master_configured()
+
     ctx_props = {
         "Auth": AuthController(),
         "Maintenance": MaintenanceController(),
@@ -203,5 +214,9 @@ def run() -> int:
     if not engine.rootObjects():
         log.error("No se pudo cargar %s", main_qml)
         return 1
+
+    # Pasar firstRun al root object tras cargar
+    root = engine.rootObjects()[0]
+    root.setProperty("firstRun", first_run)
 
     return app.exec()

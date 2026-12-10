@@ -15,10 +15,11 @@ ApplicationWindow {
     title: "Barber Pro"
     color: Theme.bg
     font.pixelSize: Theme.fontBody
+    flags: Qt.Window | Qt.WindowTitleHint | Qt.WindowSystemMenuHint | Qt.WindowMinMaxButtonsHint | Qt.WindowCloseButtonHint
 
     // Estado
     property bool logged: false
-    property bool firstRun: Auth.needsMasterSetup()
+    property bool firstRun: false
     property string currentPage: "dashboard"
     property int sidebarWidth: narrow ? (sidebarCompact ? 68 : 220) : 240
     property bool sidebarCompact: narrow ? !sidebarExpanded : userCompact
@@ -47,8 +48,18 @@ ApplicationWindow {
         passwordField.text = ""
     }
 
+    Component.onCompleted: {
+        console.log("=== Window completed ===")
+        console.log("Auth:", typeof Auth)
+        console.log("SettingsCtl:", typeof SettingsCtl)
+        window.show()
+        window.raise()
+        window.requestActivate()
+    }
+
     // ========== LOGIN ==========
     Rectangle {
+        id: loginScreen
         anchors.fill: parent
         color: Theme.bg
         visible: !window.logged && !window.firstRun
@@ -116,8 +127,6 @@ ApplicationWindow {
             TextField { id: bizName; placeholderText: "Nombre de la barbería *"; Layout.fillWidth: true }
             TextField { id: bizPhone; placeholderText: "Teléfono del negocio" }
             TextField { id: bizAddress; placeholderText: "Dirección" }
-            TextField { id: wizardMasterPass; placeholderText: "Clave maestra (mín. 8 car.)"; echoMode: TextField.Password; Layout.fillWidth: true }
-            TextField { id: wizardMasterConfirm; placeholderText: "Repetir clave maestra"; echoMode: TextField.Password; Layout.fillWidth: true }
 
             Text { id: wizardError; text: ""; color: Theme.danger; font.pixelSize: Theme.fontCaption; visible: text !== ""; wrapMode: Text.WordWrap }
 
@@ -126,12 +135,8 @@ ApplicationWindow {
                 text: "Crear negocio"
                 onClicked: {
                     if (!bizName.text.trim()) { wizardError.text = "El nombre es obligatorio."; return }
-                    if (wizardMasterPass.text !== wizardMasterConfirm.text) { wizardError.text = "Las claves no coinciden."; return }
-                    if (wizardMasterPass.text.length < 8) { wizardError.text = "La clave maestra debe tener al menos 8 caracteres."; return }
                     var r = SettingsCtl.saveBusinessProfile({ name: bizName.text.trim(), phone: bizPhone.text, address: bizAddress.text })
                     if (!r.ok) { wizardError.text = r.error; return }
-                    var m = Auth.configureMaster(wizardMasterPass.text, wizardMasterConfirm.text)
-                    if (m) { wizardError.text = m; return }
                     window.firstRun = false
                     window.logged = true
                 }
@@ -222,7 +227,6 @@ ApplicationWindow {
                 }
             }
 
-            // Overlay lateral cuando expandido en modo estrecho
             MouseArea {
                 anchors.fill: parent
                 visible: window.narrow && window.sidebarExpanded
@@ -251,7 +255,10 @@ ApplicationWindow {
 
                     Text {
                         id: pageTitle
-                        text: (function() { for (var i = 0; i < window.navModel.length; i++) if (window.navModel[i].key === window.currentPage) return window.navModel[i].label; return window.currentPage })()
+                        text: {
+                            var m = window.navModel.find(n => n.key === window.currentPage)
+                            return m ? m.label : window.currentPage
+                        }
                         font.pixelSize: 22
                         font.bold: true
                         color: Theme.text
@@ -332,14 +339,14 @@ ApplicationWindow {
             masterPass.text = ""
             masterConfirm.text = ""
             confirmText.text = ""
-            open()
+            Dialog.open()
         }
 
         contentItem: ColumnLayout {
             spacing: 12
             Text {
                 text: masterDialog.step === "setup"
-                    ? "Configura la clave maestra inicial (mínimo 8 caracteres)."
+                    ? "Configura la clave maestra inicial (mínimo 4 caracteres)."
                     : "Introduce la clave maestra para acceder al menú de mantenimiento."
                 color: Theme.textSecondary
                 wrapMode: Text.WordWrap
@@ -386,7 +393,6 @@ ApplicationWindow {
                             else { masterDialog.step = "verify"; masterPass.text = ""; masterConfirm.text = "" }
                         } else if (masterDialog.step === "verify") {
                             if (Auth.verifyMaster(masterPass.text)) {
-                                // Abrir sub-diálogo de mantenimiento
                                 maintenanceDialog.open()
                                 masterDialog.close()
                             } else {
@@ -413,7 +419,7 @@ ApplicationWindow {
         function open() {
             action = ""
             errorText = ""
-            open()
+            Dialog.open()
         }
 
         contentItem: ColumnLayout {
@@ -526,7 +532,7 @@ ApplicationWindow {
 
         function open() {
             list = Maintenance.listBackups()
-            open()
+            Dialog.open()
         }
 
         contentItem: ColumnLayout {
