@@ -1,0 +1,37 @@
+LICENCIA DE USO - BARBER PRO WINDOWS
+
+Copyright (c) 2026 Nathanael Pacheco - Barber Pro
+
+Este software es propiedad de Nathanael Pacheco ("El Desarrollador").
+Todos los derechos reservados.
+
+PERMISO DE USO:
+El usuario final ("Licenciatario") obtiene una licencia no exclusiva,
+no transferible, para instalar y usar este software en equipos
+compatibles con Windows 10/11 x64 para la administración de su
+propio negocio de barbería.
+
+RESTRICCIONES:
+- No se permite descompilar, desensamblar, reverse engineering
+  ni intentar obtener el código fuente.
+- No se permite redistribuir, sublicenciar, alquilar o vender
+  el software o cualquier parte de él.
+- No se permite modificar, adaptar o crear obras derivadas.
+- El software se proporciona "TAL CUAL", sin garantías de ningún
+  tipo, expresas o implícitas, incluyendo garantías de
+  comercialización, idoneidad para un propósito particular y
+  no infracción.
+
+LIMITACIÓN DE RESPONSABILIDAD:
+En ningún caso El Desarrollador será responsable por daños
+directos, indirectos, incidentales, especiales, consecuentes
+o punitivos (incluyendo pérdida de datos, beneficios o uso)
+derivados del uso o imposibilidad de uso del software.
+
+SOPORTE Y CONTACTO:
+Desarrollado por Nathanael Pacheco
+WhatsApp: +51 986 110 7921
+Email: contacto@barberpro.app
+Repositorio: https://github.com/natopacheco28-oss/Barber-Pro-Windows
+
+Al instalar y usar este software, usted acepta estos términos.

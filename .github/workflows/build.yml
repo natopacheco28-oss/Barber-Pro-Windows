@@ -1,0 +1,25 @@
+name: Barber Pro Windows Build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python -m compileall -q app main.py
+      - run: pyinstaller --noconfirm --clean --windowed --name BarberPro --add-data "app/qml;app/qml" main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BarberPro-Windows-Portable
+          path: dist/BarberPro/
+          if-no-files-found: error
