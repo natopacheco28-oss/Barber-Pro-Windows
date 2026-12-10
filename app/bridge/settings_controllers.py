@@ -68,6 +68,7 @@ class SettingsController(BaseController):
             duration = 30
         duration = max(5, duration)
         self.ctx.settings.update({
+            "business.configured": True,
             "business.name": name,
             "business.address": (data.get("address") or "").strip(),
             "business.phone": (data.get("phone") or "").strip(),

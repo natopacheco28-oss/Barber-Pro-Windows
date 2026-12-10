@@ -24,13 +24,18 @@ Item {
         if (d.ok) detail = d
     }
 
+    function newClient() {
+        editDialog.openFor(null)
+    }
+
     Component.onCompleted: refresh()
 
     Dialog {
         id: editDialog
         modal: true
+        anchors.centerIn: Overlay.overlay
         width: 420
-        title: editId.text === "" ? "Nuevo cliente" : "Editar cliente"
+        title: editId === "" ? "Nuevo cliente" : "Editar cliente"
         standardButtons: Dialog.NoButton
         property string editId: ""
         property string errorText: ""
@@ -48,7 +53,19 @@ Item {
             spacing: 10
             TextField { id: nameField; placeholderText: "Nombre *"; Layout.fillWidth: true }
             TextField { id: phoneField; placeholderText: "Teléfono (WhatsApp)"; Layout.fillWidth: true }
-            TextArea { id: notesArea; placeholderText: "Notas"; Layout.fillWidth: true; Layout.preferredHeight: 70; wrapMode: TextEdit.Wrap }
+            TextArea {
+                id: notesArea
+                placeholderText: "Notas"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 70
+                wrapMode: TextEdit.Wrap
+                background: Rectangle {
+                    radius: Theme.radiusSmall
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: notesArea.activeFocus ? Theme.accent : Theme.border
+                }
+            }
             Text { text: editDialog.errorText; color: Theme.danger; visible: editDialog.errorText !== ""; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             RowLayout {
                 Layout.alignment: Qt.AlignRight

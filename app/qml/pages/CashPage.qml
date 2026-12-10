@@ -18,6 +18,7 @@ Item {
         session = CashCtl.currentSession()
         services = ServicesCtl.list(false)
         clients = ClientsCtl.search("")
+        barbers = BarbersCtl.list()
         history = CashCtl.salesHistory(30)
         cut = CashCtl.summary()
     }
@@ -29,10 +30,9 @@ Item {
         return Math.max(0, t - d)
     }
 
-    Component.onCompleted: {
-        refresh()
-        barbers = BarbersCtl.list()
-    }
+    Component.onCompleted: refresh()
+    // Datos frescos al entrar a Caja (barberos y clientes nuevos).
+    onVisibleChanged: if (visible) refresh()
 
     ColumnLayout {
         anchors.fill: parent
@@ -111,7 +111,7 @@ Item {
                                         font.pixelSize: Theme.fontCaption
                                         onClicked: {
                                             var items = root.cart.slice()
-                                            items.push({ service_id: modelData.id, name: modelData.name, quantity: 1, unit_price: modelData.price, barber_id: barberCombo.currentIndex >= 0 ? root.barbers[barberCombo.currentIndex].id : null })
+                                            items.push({ service_id: modelData.id, name: modelData.name, quantity: 1, unit_price: modelData.price, barber_id: barberCombo.currentIndex > 0 ? root.barbers[barberCombo.currentIndex - 1].id : null })
                                             root.cart = items
                                         }
                                         background: Rectangle { radius: 8; color: Theme.accentSoft; border.color: Theme.accent; border.width: 1 }
@@ -120,11 +120,13 @@ Item {
                                 }
                             }
                         }
+                        Text { text: "Barbero (opcional)"; color: Theme.textSecondary; font.pixelSize: Theme.fontCaption }
                         Combo {
                             id: barberCombo
                             Layout.fillWidth: true
-                            model: root.barbers.map(b => b.name + (b.specialty ? " · " + b.specialty : ""))
+                            model: ["— Sin barbero —"].concat(root.barbers.map(b => b.name + (b.specialty ? " · " + b.specialty : "")))
                         }
+                        Text { text: "Cliente (opcional)"; color: Theme.textSecondary; font.pixelSize: Theme.fontCaption }
                         Combo {
                             id: clientCombo
                             Layout.fillWidth: true
@@ -204,15 +206,17 @@ Item {
                                     discount: parseFloat(discountField.text) || 0
                                 }
                                 if (clientCombo.currentIndex > 0) payload.client_id = root.clients[clientCombo.currentIndex - 1].id
-                                if (barberCombo.currentIndex >= 0 && root.barbers.length > 0) payload.barber_id = root.barbers[barberCombo.currentIndex].id
+                                if (barberCombo.currentIndex > 0 && root.barbers.length > 0) payload.barber_id = root.barbers[barberCombo.currentIndex - 1].id
                                 var r = CashCtl.checkout(payload)
                                 if (!r.ok) { msgBar.show(r.error, true); return }
-                                msgBar.show("Venta registrada — folio #" + r.sale.folio, false)
+                                // El cobro ya imprimió el ticket en el servidor.
+                                if (r.printed === false)
+                                    msgBar.show(r.print_message || "La venta se registró, pero no se imprimió el ticket.", true)
+                                else
+                                    msgBar.show("Venta registrada — folio #" + r.sale.folio + " · Ticket impreso", false)
                                 root.cart = []
                                 discountField.text = "0"
                                 root.refresh()
-                                var pr = SettingsCtl.printSale(r.sale.id)
-                                if (!pr.ok) msgBar.show(pr.message, true)
                             }
                         }
                     }

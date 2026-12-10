@@ -57,6 +57,7 @@ Item {
         modal: true
         width: 420
         title: "Vista previa del ticket"
+        background: Rectangle { color: "#ffffff"; radius: 14; border.color: "#e6e9ef" }
         standardButtons: Dialog.Ok
         contentItem: ScrollView {
             implicitHeight: 420
@@ -69,6 +70,22 @@ Item {
         }
     }
 
+    Dialog {
+        id: printDialog
+        title: "Imprimir prueba"
+        modal: true
+        width: 420
+        background: Rectangle { color: "#ffffff"; radius: 14; border.color: "#e6e9ef" }
+        standardButtons: Dialog.Ok
+        property string message: ""
+        property bool ok: true
+        contentItem: Text {
+            text: printDialog.message
+            color: printDialog.ok ? Theme.text : Theme.danger
+            wrapMode: Text.WordWrap
+        }
+    }
+
     Rectangle {
         id: msg
         property string text: ""
@@ -77,6 +94,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottomMargin: 16
+        z: 100
         visible: text !== ""
         radius: 8
         color: isError ? Theme.dangerSoft : Theme.successSoft
@@ -211,7 +229,9 @@ Item {
                         subtle: true
                         onClicked: {
                             var r = SettingsCtl.testPrint()
-                            msg.show(r.message, !r.ok)
+                            printDialog.ok = r.ok
+                            printDialog.message = r.message
+                            printDialog.open()
                         }
                     }
                 }

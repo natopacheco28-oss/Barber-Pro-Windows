@@ -22,6 +22,10 @@ Item {
         return months[currentMonth.getMonth()] + " " + currentMonth.getFullYear()
     }
 
+    function newAppointment() {
+        appointmentDialog.openNew()
+    }
+
     Component.onCompleted: refresh()
 
     AppointmentDialog {
@@ -118,7 +122,7 @@ Item {
 
         // ---------- Panel izquierdo: calendario + navegación ----------
         ColumnLayout {
-            Layout.preferredWidth: 320
+            Layout.preferredWidth: 372
             Layout.fillHeight: true
             spacing: Theme.spacing
 
@@ -132,8 +136,10 @@ Item {
                 }
                 GridLayout {
                     columns: 7
+                    columnSpacing: 4
+                    rowSpacing: 4
                     Layout.fillWidth: true
-                    Repeater { model: ["L","M","M","J","V","S","D"]; delegate: Text { text: modelData; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: Theme.fontCaption; Layout.fillWidth: true } }
+                    Repeater { model: ["L","M","M","J","V","S","D"]; delegate: Text { text: modelData; horizontalAlignment: Text.AlignHCenter; color: Theme.textSecondary; font.pixelSize: 11; font.bold: true; Layout.fillWidth: true } }
                     Repeater {
                         model: {
                             var year = root.currentMonth.getFullYear()
@@ -149,7 +155,7 @@ Item {
                         delegate: Item {
                             property int day: modelData ? modelData : 0
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 40
+                            Layout.preferredHeight: 38
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 8
@@ -161,6 +167,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData ? modelData : ""
+                                    font.pixelSize: 13
                                     color: {
                                         if (!modelData) return "transparent"
                                         var iso = Qt.formatDate(new Date(root.currentMonth.getFullYear(), root.currentMonth.getMonth(), modelData), "yyyy-MM-dd")

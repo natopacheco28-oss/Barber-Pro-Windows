@@ -1,9 +1,13 @@
 """Controladores de caja, fidelidad, notificaciones y reportes."""
 from __future__ import annotations
 
+import logging
+
 from PySide6.QtCore import Slot
 
 from app.bridge.base import BaseController
+
+log = logging.getLogger("barberpro.cash")
 
 
 class CashController(BaseController):
@@ -60,11 +64,45 @@ class CashController(BaseController):
                 appointment_id=payload.get("appointment_id") or None,
                 barber_id=payload.get("barber_id") or None,
             )
-            return self._ok(sale=sale)
+            # Impresión obligatoria y automática de todo cobro.
+            # Se imprime aquí, en el cobro central, para que salga SIEMPRE:
+            # en Caja, en Atención rápida y en Cobro rápido. Si falla,
+            # la venta ya quedó registrada y el mensaje lo dice claro.
+            print_ok, print_message = self._print_sale_ticket(sale)
+            return self._ok(sale=sale, printed=print_ok,
+                            print_message=print_message)
         except ValueError as exc:
             return self._error(str(exc))
         except Exception as exc:
             return self._error(f"No se pudo registrar la venta: {exc}")
+
+    def _print_sale_ticket(self, sale: dict) -> tuple[bool, str]:
+        """Imprime el ticket de la venta recién registrada.
+
+        Devuelve (éxito, mensaje). Nunca lanza: un fallo de impresión no
+        debe perder la venta ya guardada.
+        """
+        try:
+            from app.bridge.settings_controllers import _resolve_logo_path
+            from app.printing.printer import PrinterManager
+            from app.printing.ticket_builder import build_sale_ticket_text
+
+            full = self.ctx.cash.get_sale(int(sale["id"])) or sale
+            payload = dict(full)
+            if full.get("client_id"):
+                client = self.ctx.clients.get_client(int(full["client_id"]))
+                payload["points_balance"] = client.get("points") if client else None
+            text = build_sale_ticket_text(payload, self.ctx.settings)
+            logo = _resolve_logo_path(self.ctx.settings)
+            ok, message = PrinterManager(self.ctx.settings).print_sale_ticket(text, logo)
+            if not ok:
+                log.error("No se imprimió el ticket de la venta %s: %s",
+                          sale.get("id"), message)
+            return ok, message
+        except Exception as exc:  # la venta ya existe; no perderla
+            log.error("No se imprimió el ticket de la venta %s: %s",
+                      sale.get("id"), exc, exc_info=True)
+            return False, f"La venta se registró, pero no se imprimió el ticket: {exc}"
 
     @Slot(int, result="QVariantMap")
     def saleDetail(self, sale_id: int) -> dict:

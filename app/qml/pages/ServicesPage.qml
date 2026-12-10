@@ -101,6 +101,7 @@ Item {
                         model: root.services
                         delegate: Rectangle {
                             required property var modelData
+                            required property int index
                             Layout.fillWidth: true
                             Layout.preferredHeight: 54
                             color: index % 2 === 0 ? Theme.surface : Theme.bg

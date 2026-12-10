@@ -7,6 +7,7 @@ import "../components"
 Dialog {
     id: root
     modal: true
+    anchors.centerIn: Overlay.overlay
     title: "Nueva cita"
     standardButtons: Dialog.NoButton
     width: 560

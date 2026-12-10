@@ -100,15 +100,29 @@ def raster_logo(image_path, logo_px: int) -> bytes:
     from PIL import Image, ImageOps
 
     logo = Image.open(image_path)
-    logo = ImageOps.exif_transpose(logo).convert("L")
+    logo = ImageOps.exif_transpose(logo)
+    # PNG/WebP con transparencia: sin esto el fondo transparente se vuelve
+    # NEGRO y la impresora saca un manchón sólido (se satura el cabezal).
+    if logo.mode in ("RGBA", "LA", "P", "PA"):
+        logo = logo.convert("RGBA")
+        white = Image.new("RGBA", logo.size, (255, 255, 255, 255))
+        logo = Image.alpha_composite(white, logo)
+    logo = logo.convert("RGB")
 
     img = ImageOps.contain(logo, (logo_px, logo_px), Image.Resampling.LANCZOS)
     # Ancho múltiplo de 8 para empaquetar bytes limpio (relleno blanco)
     width = ((img.width + 7) // 8) * 8
-    canvas = Image.new("L", (width, img.height), 255)
+    canvas = Image.new("RGB", (width, img.height), (255, 255, 255))
     canvas.paste(img, ((width - img.width) // 2, 0))
-    # Oscuro (p<128) → 255 → bit 1 → se imprime (inversión correcta ESC/POS)
-    bw = canvas.point(lambda p: 255 if p < 128 else 0).convert("1")
+    # El fondo oscuro del logo (cuadro azul) NO debe imprimirse: se borra
+    # la zona conectada al borde con color parecido al del borde. Sin esto
+    # el cuadrado entero sale negro y satura la impresora.
+    _erase_edge_background(canvas)
+    gray = canvas.convert("L")
+    # El dibujo (tijera/poste plateados) es claro: con umbral 128 casi no
+    # saldría. Se imprime todo lo que no es fondo borrado ni blanco casi
+    # puro, como silueta. Las franjas blancas del poste quedan blancas.
+    bw = gray.point(lambda p: 255 if p < 200 else 0).convert("1")
 
     height = bw.height
     row_bytes = width // 8
@@ -116,13 +130,101 @@ def raster_logo(image_path, logo_px: int) -> bytes:
     if len(raw) != row_bytes * height:          # seguridad ante padding raro
         raw = (raw + b"\x00" * (row_bytes * height))[:row_bytes * height]
 
-    x_l = width & 0xFF
-    x_h = (width >> 8) & 0xFF
+    # GS v 0: xL/xH = bytes por fila (puntos/8), yL/yH = filas en puntos.
+    # Antes se enviaban los puntos (128) en vez de bytes (16): la impresora
+    # leía 8 veces más datos por fila y salía manchón/saturación.
+    x_l = row_bytes & 0xFF
+    x_h = (row_bytes >> 8) & 0xFF
     y_l = height & 0xFF
     y_h = (height >> 8) & 0xFF
 
     header = GS + b"v0\x00" + bytes([x_l, x_h, y_l, y_h])
     return header + raw
+
+
+def _erase_edge_background(img) -> None:
+    """Borra (pone blanco) todo fondo conectado a la zona ya borrada.
+
+    El logo tiene doble fondo: margen transparente (blanco al componer)
+    y dentro un cuadro oscuro azul que NO toca el borde. Por eso el
+    borrado se repite: tras borrar un fondo, el color del píxel vecino
+    siguiente pasa a ser el nuevo fondo y se borra su región. Solo se
+    borra lo conectado a lo ya borrado, así el dibujo interior (poste,
+    tijeras) queda intacto.
+    """
+    import statistics
+    from collections import deque
+
+    width, height = img.size
+    if width < 3 or height < 3:
+        return
+    px = img.load()
+    border = []
+    for x in range(width):
+        border.append(px[x, 0])
+        border.append(px[x, height - 1])
+    for y in range(height):
+        border.append(px[0, y])
+        border.append(px[width - 1, y])
+    erased = bytearray(width * height)
+
+    def flood(bg, seeds) -> int:
+        queue = deque()
+        for x, y in seeds:
+            i = y * width + x
+            if not erased[i]:
+                erased[i] = 1
+                queue.append((x, y))
+        count = 0
+        while queue:
+            x, y = queue.popleft()
+            count += 1
+            px[x, y] = (255, 255, 255)
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if 0 <= nx < width and 0 <= ny < height:
+                    i = ny * width + nx
+                    if erased[i]:
+                        continue
+                    p = px[nx, ny]
+                    if ((p[0] - bg[0]) ** 2 + (p[1] - bg[1]) ** 2
+                            + (p[2] - bg[2]) ** 2) < 70 * 70:
+                        erased[i] = 1
+                        queue.append((nx, ny))
+        return count
+
+    # Pasada 1: fondo del borde de la imagen.
+    bg = tuple(int(statistics.median(c)) for c in zip(*border))
+    seeds = [(x, 0) for x in range(width)] + [(x, height - 1) for x in range(width)]
+    seeds += [(0, y) for y in range(height)] + [(width - 1, y) for y in range(height)]
+    seeds = [(x, y) for x, y in seeds
+             if ((px[x, y][0] - bg[0]) ** 2 + (px[x, y][1] - bg[1]) ** 2
+                 + (px[x, y][2] - bg[2]) ** 2) < 70 * 70]
+    flood(bg, seeds)
+
+    # Pasadas siguientes: el cuadro interior toca la zona borrada.
+    for _ in range(6):
+        frontier = []
+        for y in range(height):
+            for x in range(width):
+                if erased[y * width + x]:
+                    continue
+                p = px[x, y]
+                # Nunca borrar el dibujo plateado del centro (tono claro).
+                if 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2] > 90:
+                    continue
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if 0 <= nx < width and 0 <= ny < height and erased[ny * width + nx]:
+                        frontier.append((x, y))
+                        break
+        if not frontier:
+            break
+        bg2 = tuple(int(statistics.median(c))
+                    for c in zip(*(px[x, y] for x, y in frontier)))
+        seeds2 = [(x, y) for x, y in frontier
+                  if ((px[x, y][0] - bg2[0]) ** 2 + (px[x, y][1] - bg2[1]) ** 2
+                      + (px[x, y][2] - bg2[2]) ** 2) < 70 * 70]
+        if flood(bg2, seeds2) == 0:
+            break
 
 
 # ----------------------------------------------------------------------

@@ -30,7 +30,12 @@ OPERATIONAL_WIPE_ORDER = (
     "cash_sessions",
 )
 
-# Tablas que se borran además en el restablecimiento total
+# Tablas que se borran además en el restablecimiento total.
+# ORDEN IMPORTANTE con PRAGMA foreign_keys = ON: el borrado de
+# "clients"/"barbers"/"services" debe ir DESPUÉS de todo lo que los
+# referencia (appointments, sales, sale_items, appointment_services,
+# loyalty_rewards, notifications, cash_movements, loyalty_ledger),
+# si no SQLite rechaza el DELETE y la transacción se revierte.
 FULL_WIPE_EXTRA = (
     "loyalty_rewards",
     "clients",

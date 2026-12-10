@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Theme
 
 Rectangle {
@@ -12,7 +13,7 @@ Rectangle {
     border.width: 1
     implicitHeight: column.implicitHeight + 32
 
-    Column {
+    ColumnLayout {
         id: column
         anchors.fill: parent
         anchors.margins: 16
@@ -25,9 +26,9 @@ Rectangle {
             font.pixelSize: Theme.fontBodyLarge
             font.bold: true
         }
-        Column {
+        ColumnLayout {
             id: body
-            width: parent.width
+            Layout.fillWidth: true
             spacing: 10
         }
     }

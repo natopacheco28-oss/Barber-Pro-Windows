@@ -15,6 +15,7 @@ from typing import Any
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "business": {
+        "configured": False,       # True tras completar el asistente inicial
         "name": "Barber Pro",
         "address": "",
         "phone": "",
