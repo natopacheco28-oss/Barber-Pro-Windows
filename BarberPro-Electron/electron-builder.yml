@@ -1,0 +1,46 @@
+appId: com.natopacheco.barberpro
+productName: Barber Pro
+copyright: Copyright © Nathanael Pacheco
+compression: maximum
+electronLanguages: ['es-ES', 'en-US']
+
+directories:
+  buildResources: resources
+  output: dist
+
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+
+extraResources:
+  - from: resources/logo.png
+    to: logo.png
+  - from: resources/icon.ico
+    to: icon.ico
+
+# Los módulos nativos deben desempaquetarse del asar.
+asarUnpack:
+  - '**/*.node'
+
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: Barber Pro V${version}-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Barber Pro
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  installerHeaderIcon: resources/icon.ico
+  deleteAppDataOnUninstall: false
+
+portable:
+  artifactName: Barber Pro V${version}-Portable.exe

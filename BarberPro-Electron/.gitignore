@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+data/
+backups/
+*.log
+.DS_Store
+verify/out/*.ts.bin
+verify/out/*.ts.raw

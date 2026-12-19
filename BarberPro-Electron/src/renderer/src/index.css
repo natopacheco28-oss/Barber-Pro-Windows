@@ -1,0 +1,218 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Barber Pro — sistema de diseño (TypeScript/Electron)
+   Paleta de marca + acabado "premium" (skill de diseño de Emil Kowalski):
+   sombras suaves en lugar de bordes pesados, una sola curva de easing,
+   animaciones cortas (transform/opacity) y respuesta al pulsar.
+   ========================================================================== */
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", sans-serif;
+  --font-mono: "Consolas", "Cascadia Mono", "Courier New", monospace;
+
+  /* Superficies */
+  --color-bp-bg: #f4f6fa;
+  --color-bp-surface: #ffffff;
+  --color-bp-surfaceAlt: #f8fafc;
+
+  /* Marca: azul eléctrico como único acento fuerte */
+  --color-bp-accent: #4778e8;
+  --color-bp-accentDark: #3568d8;
+  --color-bp-accentSoft: #e7eefc;
+  --color-bp-accentDeep: #263a5b;
+
+  /* Dorado: acento terciario (insignias, comisiones, puntos) */
+  --color-bp-gold: #d6a84b;
+  --color-bp-goldSoft: #f8ecd3;
+
+  --color-bp-text: #111827;
+  --color-bp-textSecondary: #374151;
+  --color-bp-border: #e6e9ef;
+
+  --color-bp-success: #1e9e6e;
+  --color-bp-successSoft: #e2f5ec;
+  --color-bp-warning: #e8930c;
+  --color-bp-warningSoft: #fdefd4;
+  --color-bp-danger: #d84a57;
+  --color-bp-dangerSoft: #fbe4e6;
+
+  /* Estados de cita */
+  --color-bp-pending: #4778e8;
+  --color-bp-confirmed: #1e9e6e;
+  --color-bp-inprogress: #e8930c;
+  --color-bp-completed: #6b7688;
+  --color-bp-cancelled: #d84a57;
+  --color-bp-noshow: #8b5cf6;
+
+  /* Tiles de iconos */
+  --color-bp-tile-blue-bg: #dbeafe;
+  --color-bp-tile-blue-fg: #2563eb;
+  --color-bp-tile-amber-bg: #fef3c7;
+  --color-bp-tile-amber-fg: #d97706;
+  --color-bp-tile-green-bg: #dcfce7;
+  --color-bp-tile-green-fg: #16a34a;
+  --color-bp-tile-emerald-bg: #d1fae5;
+  --color-bp-tile-emerald-fg: #059669;
+  --color-bp-tile-rose-bg: #fee2e2;
+  --color-bp-tile-rose-fg: #ef4444;
+  --color-bp-tile-slate-bg: #e2e8f0;
+  --color-bp-tile-slate-fg: #475569;
+
+  /* Sombras suaves: separan sin endurecer (utilidades shadow-*) */
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(16 24 40 / 0.12);
+  --shadow-raised: 0 2px 4px rgb(16 24 40 / 0.05), 0 16px 40px -16px rgb(16 24 40 / 0.18);
+  --shadow-float: 0 24px 60px -20px rgb(16 24 40 / 0.28);
+}
+
+/* Curvas de easing propias (más punch que las de CSS) */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-toast: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-bp-text);
+  background: var(--color-bp-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-bp-accentSoft);
+  color: var(--color-bp-accentDeep);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+  border: 2px solid #f4f6fa;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b6c2d4;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --- Movimiento coherente con el mood (panel profesional: nítido) --------- */
+
+@keyframes bp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bp-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bp-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Entrada de página: sutil, una sola vez por montaje */
+.bp-page-enter {
+  animation: bp-fade-up 220ms var(--ease-out) both;
+}
+
+.bp-pop-in {
+  animation: bp-pop-in 200ms var(--ease-out) both;
+}
+
+.bp-overlay-in {
+  animation: bp-overlay-in 180ms var(--ease-out) both;
+}
+
+/* Retardo en cascada para grupos (30-80 ms entre elementos) */
+.bp-stagger > * {
+  animation: bp-fade-up 240ms var(--ease-out) both;
+}
+.bp-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.bp-stagger > *:nth-child(2) { animation-delay: 35ms; }
+.bp-stagger > *:nth-child(3) { animation-delay: 70ms; }
+.bp-stagger > *:nth-child(4) { animation-delay: 105ms; }
+.bp-stagger > *:nth-child(5) { animation-delay: 140ms; }
+.bp-stagger > *:nth-child(6) { animation-delay: 175ms; }
+
+/* Todo lo pulsable responde al dedo */
+button {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    box-shadow 140ms var(--ease-out);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+input,
+select,
+textarea {
+  transition:
+    border-color 140ms var(--ease-out),
+    box-shadow 140ms var(--ease-out),
+    background-color 140ms var(--ease-out);
+}
+
+/* Respeto por quien pide menos movimiento */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  button:active:not(:disabled),
+  button:hover:not(:disabled) {
+    transform: none;
+  }
+}

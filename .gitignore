@@ -1,0 +1,10 @@
+# Datos y artefactos que nunca deben subirse
+node_modules/
+dist/
+out/
+data/
+backups/
+*.log
+.DS_Store
+__pycache__/
+.venv/
